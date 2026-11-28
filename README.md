@@ -8,7 +8,8 @@ A Chrome extension that does one thing: turns the page you're on into clean, rea
 - **Hear a voice before choosing it** with the play button beside the voice list.
 - **Star a voice** and every article starts with it, whichever voice you tried last. Starring a Kokoro voice turns the natural voice on with it; starring one of your computer's voices turns it off.
 - **Aa** in the dock sets the colours (auto, light, sepia, dark), the typeface (serif, sans, or a dyslexia-friendly face), the text size and the column width.
-- **PDFs and EPUBs too.** Right-click the Voxly icon and choose *Read a PDF or EPUB with Voxly* to open a file. It gets the same reader, the same voices and the same highlighting as a web page.
+- **PDFs and EPUBs too.** Right-click the Voxly icon and choose *Read a file or pasted text with Voxly* to open a file. It gets the same reader, the same voices and the same highlighting as a web page.
+- **Paste anything in.** The same page has a box for text: paste in terminal output, a chat log, an email, your notes, and Voxly reads it. That is how to hear something that has no page of its own — what a CLI printed, for instance. Paste anywhere on that page and it starts at once.
 - **It keeps reading while you browse.** Right-click the Voxly icon and choose *Open the Voxly player* for a side panel that outlives the page you started on — switch tabs or close that tab and the voice carries on, with the transport, speed and natural-voice switch in the panel.
 - **The reading tab is marked.** While Voxly reads, that tab shows ▶ in front of its title and takes Voxly's icon, so you can find it from anywhere in the tab strip. Both go back to normal when you close the reader.
 - **Natural voice** switches from your computer's built-in voices to Kokoro, an open neural voice that runs entirely on your machine. It starts speaking immediately in your system voice and changes over once Kokoro is ready, so a slow computer never leaves you waiting.
@@ -21,6 +22,7 @@ A Chrome extension that does one thing: turns the page you're on into clean, rea
 src/
   doc/               the document model and the reading session, shared by every source
     model.js         text → { title, blocks, sentences, blockStarts }; sentences are the unit of everything
+    plain.js         pasted lines → paragraphs: wrapping, box frames and gutter glyphs undone
     session.js       one reading session: the view, one Port, reconnection, the word clock
     tab-mark.js      marks the reading tab in the tab strip, and puts it back afterwards
   panel/             the side panel: the player and the listen-later queue
@@ -29,8 +31,8 @@ src/
     extract.js       the page → blocks, via Readability
     view.js          the reader UI (shadow DOM): text, one moving highlight marker, control dock
     reader.js        toggles the reader on the current page
-  viewer/            the file reader, an extension page
-    viewer.html/js   drop a PDF or EPUB; text only, no page is ever rendered
+  viewer/            the file and paste reader, an extension page
+    viewer.html/js   drop a PDF or EPUB, or paste text; text only, no page is ever rendered
     pdf-layout.js    positioned text runs → paragraphs, inferred from the geometry
     epub.js          container → package file → spine; chapters reuse blocksFrom()
   background/        service worker (ES modules)
@@ -44,7 +46,7 @@ src/
     pacing.js        the buffering arithmetic, on its own so it can be tested
     audio-cache.js   generated audio in IndexedDB, 16-bit PCM, oldest evicted
     kokoro-worker.js bundled Kokoro + ONNX runtime (built, don't edit)
-test/                node --test over the pacing, model and PDF-layout logic
+test/                node --test over the pacing, model, paste-parsing and PDF-layout logic
 lib/Readability.js   vendored from @mozilla/readability (built)
 lib/pdf*.mjs         vendored from pdfjs-dist (built)
 lib/fflate.js        vendored from fflate, to unzip EPUBs (built)
@@ -76,6 +78,8 @@ This is a side panel rather than a popup on purpose. A popup would have meant `a
 Reading starts after the first six pages, not after the whole file. A long book would otherwise sit in silence while every page was extracted; the rest is extracted ten pages at a time behind the playhead and appended as it arrives, which is why `model.js`, the view and both engines can all grow a document mid-sentence. One cost of extracting in batches: a paragraph that straddles a batch boundary reads as two, and running heads are detected per batch rather than across the whole file.
 
 Three limits worth knowing: a scanned PDF has no text to extract (there is no OCR), and CJK text needs character maps that aren't vendored. Chrome also blocks extensions from running on its own PDF viewer, and reaching a PDF's bytes would need host permissions on every site — so Voxly asks you to open your copy of the file instead.
+
+**Reading pasted text.** A terminal is the case nothing else covers: there is no page to run a content script on and no file to open, so the only way to hear what a command printed is to paste it. What arrives is the hard kind of text — hard-wrapped at some column, framed in box-drawing characters, and prefixed with gutter glyphs that mean something to the eye and nothing to a voice. Read literally it is unlistenable, so `plain.js` infers the structure from the lines themselves: escape sequences and box borders come off first, then a blank line, a decoration-only line, a change of the column the text starts at, or a line that stops well short of the wrap all end a paragraph, and anything else continues the one before it. Markdown survives the trip — headings, bullets, quotes and fenced blocks keep their kind — and a wrapped bullet stays one bullet. The wrap column is guessed from the longest line, which is also what makes a column of short lines a list rather than one run-on paragraph.
 
 **Reading an EPUB** is far less work than a PDF, because an EPUB writes its reading order down: `META-INF/container.xml` points at the package file, which lists a manifest and a spine, and each spine document is XHTML — so once unzipped, the same `blocksFrom()` that handles a web page handles a chapter. Only the textual entries are decompressed; an EPUB is mostly images and none of them are needed. Chapters are parsed in batches so a long book starts reading before all of it has been through the parser, and `linear="no"` spine entries are skipped as front or back matter. The fiddly part is path resolution — manifest hrefs are relative to the package file's directory, URL-encoded and sometimes carry a fragment, while the lookup they feed is a flat list of zip entry names — so that part is pure and covered by tests.
 

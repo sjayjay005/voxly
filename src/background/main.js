@@ -75,13 +75,13 @@ const VIEWER = 'src/viewer/viewer.html';
 const WELCOME = 'src/welcome/welcome.html';
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
-  // The two best things about Voxly — the natural voice and the file reader — are both behind a
-  // menu nobody thinks to open, so say so once on install. Not on update: that would be rude.
+  // The two best things about Voxly — the natural voice and the file-and-paste reader — are both
+  // behind a menu nobody thinks to open, so say so once on install. Not on update: that would be rude.
   if (reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL(WELCOME) }).catch(() => {});
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: 'voxly-read', title: 'Read this page with Voxly', contexts: ['page', 'selection'] });
     // On the toolbar icon, because it is about no page in particular.
-    chrome.contextMenus.create({ id: 'voxly-open-file', title: 'Read a PDF or EPUB with Voxly\u2026', contexts: ['action'] });
+    chrome.contextMenus.create({ id: 'voxly-open-file', title: 'Read a file or pasted text with Voxly\u2026', contexts: ['action'] });
     chrome.contextMenus.create({ id: 'voxly-open-panel', title: 'Open the Voxly player', contexts: ['action'] });
     chrome.contextMenus.create({ id: 'voxly-queue', title: 'Listen to this later', contexts: ['page', 'selection'] });
   });

@@ -21,7 +21,13 @@ jobs:
           node-version: 20
           cache: npm
 
+      # onnxruntime-node's postinstall downloads CUDA binaries from a GitHub release, which
+      # 404s and takes `npm ci` down with it. Voxly never loads that package — the esbuild
+      # build marks it external and the extension speaks to the WebAssembly runtime in ort/ —
+      # so the CUDA execution provider is dead weight here even when the download works.
       - run: npm ci
+        env:
+          ONNXRUNTIME_NODE_INSTALL_CUDA: skip
 
       - name: Rebuild vendored files
         run: npm run build
