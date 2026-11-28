@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Voxly — read a document</title>
+<title>Voxly — read a file or pasted text</title>
 <style>
   :root { --paper: #F5F6F2; --ink: #1E2230; --muted: #6A6F7E; --rule: #E2E4DD; --brand: #5B3DF5; }
   @media (prefers-color-scheme: dark) {
@@ -18,8 +18,19 @@
   #drop { border: 2px dashed var(--rule); border-radius: 12px; padding: 44px 24px; transition: border-color .15s, background .15s; }
   #drop.over { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 7%, transparent); }
   #drop p { margin: 0 0 16px; color: var(--muted); }
+  .or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px;
+        text-transform: uppercase; letter-spacing: .08em; margin: 22px 0; }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  textarea { width: 100%; min-height: 7.5em; resize: vertical; padding: 12px 14px; color: var(--ink); text-align: left;
+             background: transparent; border: 1px solid var(--rule); border-radius: 12px;
+             font: 400 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; border-color: transparent; }
+  #read { margin-top: 12px; }
+  #how { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+  #how kbd { font: inherit; font-size: 12px; border: 1px solid var(--rule); border-radius: 4px; padding: 2px 5px; }
   button { font: 600 15px/1 inherit; color: #fff; background: var(--brand); border: 0; border-radius: 8px; padding: 12px 18px; cursor: pointer; }
   button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  button:disabled { opacity: .45; cursor: default; }
   #status { margin-top: 20px; color: var(--muted); min-height: 1.6em; }
   #status.error { color: #A32B37; }
   @media (prefers-color-scheme: dark) { #status.error { color: #E88A93; } }
@@ -29,19 +40,26 @@
 </head>
 <body>
 <main>
-  <h1>Read a document aloud</h1>
-  <p class="lede">Open a PDF or an EPUB and Voxly reads it with the same reader, voices and word highlighting it uses on web pages.</p>
+  <h1>Read a file or pasted text aloud</h1>
+  <p class="lede">Open a PDF or an EPUB, or paste in text from anywhere — a terminal, an email, your notes. Voxly reads it with the same reader, voices and word highlighting it uses on web pages.</p>
   <div id="drop">
     <p>Drop a PDF or EPUB here</p>
     <button id="pick" type="button">Choose a file</button>
     <input id="file" type="file" accept="application/pdf,.pdf,application/epub+zip,.epub">
   </div>
+  <p class="or">or paste text</p>
+  <textarea id="paste" aria-label="Text to read aloud"
+            placeholder="Paste anything here: terminal output, a chat log, an email, your notes."></textarea>
+  <button id="read" type="button" disabled>Read this text</button>
+  <p id="how"></p>
+
   <p id="status" role="status"></p>
-  <footer>The file is read on this computer. Nothing is uploaded.</footer>
+  <footer>Files and pasted text are read on this computer. Nothing is uploaded.</footer>
 </main>
 
 <!-- Classic scripts, shared with the content script, in dependency order. -->
 <script src="../doc/model.js"></script>
+<script src="../doc/plain.js"></script>
 <script src="../doc/tab-mark.js"></script>
 <script src="../reader/view.js"></script>
 <script src="../doc/session.js"></script>
